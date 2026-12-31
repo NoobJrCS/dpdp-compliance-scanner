@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DPDP Executive Compliance Scorecard — {{ report.target_url }}</title>
+    <style>
+        /* ── Strict A4 Single-Page Geometry ── */
+        @page {
+            size: A4 portrait;
+            margin: 6mm 8mm;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #0f172a;
+            background: #ffffff;
+            font-size: 8.5pt;
+            line-height: 1.25;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .page-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* ── Header Band ── */
+        .header-band {
+            border-bottom: 2px solid #0284c7;
+            padding-bottom: 5px;
+            margin-bottom: 6px;
+        }
+
+        .header-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .brand-title {
+            font-size: 11pt;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+
+        .brand-sub {
+            font-size: 7pt;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 1px;
+        }
+
+        .badge-confidential {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            font-size: 6.5pt;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 3px;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        /* ── Target Domain Bar ── */
+        .target-bar {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin-bottom: 6px;
+        }
+
+        .target-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .domain-name {
+            font-size: 11pt;
+            font-weight: 800;
+            color: #0369a1;
+        }
+
+        .meta-text {
+            font-size: 7pt;
+            color: #64748b;
+        }
+
+        /* ── Hero Scorecard ── */
+        .scorecard-box {
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            padding: 6px 10px;
+            margin-bottom: 6px;
+            background: #ffffff;
+        }
+
+        .score-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .gauge-cell {
+            width: 75px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .gauge-circle {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3.5px solid {{ report.grade_color }};
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+        }
+
+        .gauge-score {
+            font-size: 15pt;
+            font-weight: 900;
+            color: {{ report.grade_color }};
+            line-height: 1;
+        }
+
+        .gauge-label {
+            font-size: 5.5pt;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .grade-cell {
+            vertical-align: middle;
+            padding-left: 10px;
+        }
+
+        .grade-pill {
+            display: inline-block;
+            background: {{ report.grade_color }}15;
+            color: {{ report.grade_color }};
+            border: 1.2px solid {{ report.grade_color }};
+            font-size: 8pt;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 3px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+        }
+
+        .verdict-headline {
+            font-size: 9pt;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 3px;
+        }
+
+        .stat-pills {
+            font-size: 7.5pt;
+            color: #475569;
+        }
+
+        .stat-pills strong {
+            color: #0f172a;
+        }
+
+        /* ── Penalty Risk Matrix ── */
+        .section-title {
+            font-size: 7.5pt;
+            font-weight: 800;
+            color: #334155;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 2px;
+            margin-bottom: 4px;
+        }
+
+        .matrix-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 7.5pt;
+            margin-bottom: 6px;
+        }
+
+        .matrix-table th {
+            background: #f1f5f9;
+            color: #334155;
+            text-align: left;
+            padding: 3px 6px;
+            font-weight: 700;
+            border: 1px solid #e2e8f0;
+        }
+
+        .matrix-table td {
+            padding: 3px 6px;
+            border: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        .matrix-cap {
+            font-weight: 800;
+            color: #b91c1c;
+            white-space: nowrap;
+        }
+
+        .risk-pill {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 2px;
+            font-size: 6.5pt;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .risk-high { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .risk-med  { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+        .risk-low  { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+
+        /* ── Two Column Grid for Key Findings ── */
+        .findings-grid {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-bottom: 6px;
+        }
+
+        .findings-col {
+            display: table-cell;
+            width: 50%;
+            vertical-align: top;
+        }
+
+        .findings-col:first-child {
+            padding-right: 4px;
+        }
+
+        .findings-col:last-child {
+            padding-left: 4px;
+        }
+
+        .finding-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 5px 7px;
+            background: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .card-header-line {
+            font-weight: 700;
+            font-size: 8pt;
+            color: #0f172a;
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-body-text {
+            font-size: 7.2pt;
+            color: #475569;
+            line-height: 1.25;
+        }
+
+        .country-tags {
+            margin-top: 3px;
+        }
+
+        .country-tag {
+            display: inline-block;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-size: 6.8pt;
+            font-weight: 600;
+            margin-right: 3px;
+            margin-bottom: 2px;
+        }
+
+        .country-tag.cross-border {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            color: #991b1b;
+        }
+
+        /* ── Remediation Roadmap ── */
+        .remediation-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-left: 3px solid #0284c7;
+            border-radius: 4px;
+            padding: 5px 8px;
+            margin-bottom: 6px;
+        }
+
+        .step-row {
+            display: table;
+            width: 100%;
+            margin-bottom: 3px;
+        }
+
+        .step-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .step-num {
+            display: table-cell;
+            width: 16px;
+            font-weight: 800;
+            color: #0284c7;
+            font-size: 7.5pt;
+        }
+
+        .step-text {
+            display: table-cell;
+            font-size: 7.3pt;
+            color: #334155;
+        }
+
+        .step-text strong {
+            color: #0f172a;
+        }
+
+        /* ── Footer ── */
+        .footer-band {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 4px;
+            margin-top: 2px;
+        }
+
+        .footer-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 6.5pt;
+            color: #64748b;
+        }
+
+        .cta-cell {
+            text-align: right;
+            font-weight: 700;
+            color: #0369a1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-container">
+
+    <!-- Header Band -->
+    <div class="header-band">
+        <table class="header-table">
+            <tr>
+                {% if report.branding and report.branding.logo_base64 %}
+                <td style="width: 50px; vertical-align: middle; padding-right: 8px;">
+                    <img src="{{ report.branding.logo_base64 }}" style="max-height: 28px; max-width: 60px; object-fit: contain;">
+                </td>
+                {% endif %}
+                <td>
+                    <div class="brand-title">
+                        {% if report.branding and report.branding.is_custom %}
+                            {{ report.branding.firm_name | upper }} &bull; STATUTORY SCORECARD
+                        {% else %}
+                            DPDP Statutory Compliance Executive Scorecard
+                        {% endif %}
+                    </div>
+                    <div class="brand-sub">
+                        {% if report.branding and report.branding.is_custom %}
+                            {{ report.branding.firm_tagline }} &bull; DPDP Act 2023 Statutory Exposure
+                        {% else %}
+                            Digital Personal Data Protection Act, 2023 (Act No. 22 of 2023) &bull; Statutory Exposure Assessment
+                        {% endif %}
+                    </div>
+                </td>
+                <td style="text-align: right; vertical-align: top;">
+                    <span class="badge-confidential">Privileged Brief</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Target Bar -->
+    <div class="target-bar">
+        <table class="target-table">
+            <tr>
+                <td>
+                    <span class="domain-name">{{ report.target_url }}</span>
+                </td>
+                <td style="text-align: right;" class="meta-text">
+                    Audited: <strong>{{ report.scan_date }}</strong> &bull; Engine: Playwright Chromium + spaCy Verification
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Hero Scorecard -->
+    <div class="scorecard-box">
+        <table class="score-table">
+            <tr>
+                <td class="gauge-cell">
+                    <div class="gauge-circle">
+                        <div class="gauge-score">{{ report.risk_score }}</div>
+                        <div class="gauge-label">out of 100</div>
+                    </div>
+                </td>
+                <td class="grade-cell">
+                    <span class="grade-pill">GRADE {{ report.risk_grade }} &bull; {{ report.risk_level | upper }}</span>
+                    <div class="verdict-headline">
+                        {% if report.risk_score >= 80 %}
+                            Substantial Statutory Readiness Demonstrated
+                        {% elif report.risk_score >= 60 %}
+                            Moderate Statutory Readiness — Remediations Recommended Prior to Enforcement
+                        {% else %}
+                            High Statutory Non-Compliance Detected — Urgent C-Level Remediation Required
+                        {% endif %}
+                    </div>
+                    <div class="stat-pills">
+                        <strong>{{ report.summary.passed }}/{{ report.summary.total_checks }}</strong> Statutory Checks Passed &bull; 
+                        <strong style="color: #dc2626;">{{ report.summary.critical_failures }}</strong> Critical Deficiencies &bull; 
+                        <strong style="color: #ea580c;">{{ report.summary.high_failures }}</strong> High-Priority Findings
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Statutory Penalty Exposure Matrix (Schedule 1, DPDP Act 2023) -->
+    <div>
+        <div class="section-title">Statutory Financial Exposure Ceiling (Schedule 1 &bull; Section 33)</div>
+        <table class="matrix-table">
+            <thead>
+                <tr>
+                    <th style="width: 25%;">Statutory Provision</th>
+                    <th style="width: 45%;">Statutory Obligation &amp; Benchmark Context</th>
+                    <th style="width: 15%; text-align: right;">Statutory Cap</th>
+                    <th style="width: 15%; text-align: center;">Target Exposure</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Section 8(5)</strong><br><span style="color:#64748b; font-size:6.5pt;">Security Safeguards</span></td>
+                    <td>Failure to take reasonable security safeguards to prevent personal data breach. Evaluated via pre-consent tracker leaks and cookie transmission.</td>
+                    <td class="matrix-cap" style="text-align: right;">₹250 Crore</td>
+                    <td style="text-align: center;">
+                        {% if report.summary.critical_failures > 0 or report.risk_score < 60 %}
+                            <span class="risk-pill risk-high">High Exposure</span>
+                        {% elif report.risk_score < 80 %}
+                            <span class="risk-pill risk-med">Medium</span>
+                        {% else %}
+                            <span class="risk-pill risk-low">Controlled</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>Section 9</strong><br><span style="color:#64748b; font-size:6.5pt;">Children's Data</span></td>
+                    <td>Tracking, behavioral monitoring, or targeted advertising directed at individuals without verifiable parental consent.</td>
+                    <td class="matrix-cap" style="text-align: right;">₹200 Crore</td>
+                    <td style="text-align: center;">
+                        {% set trackers = report.passive_audit.tracker_requests if report.passive_audit else [] %}
+                        {% if trackers | length > 0 %}
+                            <span class="risk-pill risk-high">Active Risk</span>
+                        {% else %}
+                            <span class="risk-pill risk-low">Low Risk</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>Section 6 &amp; 8(9)</strong><br><span style="color:#64748b; font-size:6.5pt;">Notice &amp; Grievances</span></td>
+                    <td>Failure to provide statutory notice, withdrawal mechanisms, or publish a designated Grievance Redressal Officer.</td>
+                    <td class="matrix-cap" style="text-align: right;">₹50 Crore</td>
+                    <td style="text-align: center;">
+                        {% if not report.checks['DPDP-03'].passed or not report.checks['DPDP-01'].passed %}
+                            <span class="risk-pill risk-high">Deficient</span>
+                        {% else %}
+                            <span class="risk-pill risk-low">Compliant</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Key Statutory Findings (Two Columns) -->
+    <div>
+        <div class="section-title">Key Statutory Audit Findings</div>
+        <div class="findings-grid">
+            <!-- Left Column: Pre-consent & Cross-border -->
+            <div class="findings-col">
+                <div class="finding-card">
+                    <div class="card-header-line">
+                        <span>🕵️ Pre-Consent Telemetry &amp; Trackers</span>
+                        {% set tr_cnt = report.passive_audit.tracker_requests | length if report.passive_audit else 0 %}
+                        <span class="risk-pill {% if tr_cnt > 0 %}risk-high{% else %}risk-low{% endif %}">
+                            {{ tr_cnt }} Detected
+                        </span>
+                    </div>
+                    <div class="card-body-text">
+                        {% if tr_cnt > 0 %}
+                            <strong>{{ tr_cnt }} third-party advertising/analytics trackers</strong> fire automatically upon page load before user interaction or consent.
+                            {% set tr_names = [] %}
+                            {% for t in report.passive_audit.tracker_requests[:3] %}
+                                {% set _ = tr_names.append(t.name) %}
+                            {% endfor %}
+                            Active tags include: {{ tr_names | join(", ") }}{% if tr_cnt > 3 %} and {{ tr_cnt - 3 }} more{% endif %}.
+                        {% else %}
+                            No automated tracking beacons fired prior to user consent. Compliant first-load posture.
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="finding-card">
+                    <div class="card-header-line">
+                        <span>🌐 Cross-Border Data Flow (Sec. 16)</span>
+                        {% set cb_summary = report.passive_audit.cross_border_transfers.summary if (report.passive_audit and report.passive_audit.cross_border_transfers) else None %}
+                        {% set cb_count = cb_summary.cross_border_count if cb_summary else 0 %}
+                        <span class="risk-pill {% if cb_count > 0 %}risk-high{% else %}risk-low{% endif %}">
+                            {{ cb_count }} Foreign Flows
+                        </span>
+                    </div>
+                    <div class="card-body-text">
+                        {% if cb_summary and cb_count > 0 %}
+                            Outbound telemetry routes personal identifiers and browsing signals to <strong>{{ cb_count }} servers located outside India</strong> prior to consent.
+                            <div class="country-tags">
+                                {% for j in cb_summary.jurisdictions[:4] %}
+                                    <span class="country-tag {% if j.is_cross_border %}cross-border{% endif %}">
+                                        {{ j.flag }} {{ j.country }} ({{ j.count }})
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            All outbound network endpoints resolve within domestic Indian infrastructure or local boundaries.
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Grievance Officer & Statutory Notice -->
+            <div class="findings-col">
+                <div class="finding-card">
+                    <div class="card-header-line">
+                        <span>⚖️ Grievance Officer / DPO (Sec. 8)</span>
+                        {% set dpo_pass = report.checks['DPDP-03'].passed if report.checks else false %}
+                        <span class="risk-pill {% if dpo_pass %}risk-low{% else %}risk-high{% endif %}">
+                            {% if dpo_pass %}Published{% else %}Missing / Unverified{% endif %}
+                        </span>
+                    </div>
+                    <div class="card-body-text">
+                        {% set ver = report.verification %}
+                        {% if dpo_pass %}
+                            Statutory Grievance Redressal Officer published.
+                            {% if ver and ver.overall_verdict == 'authentic' %}
+                                Contact verification confirmed authentic MX records and active carrier reachability.
+                            {% elif ver and ver.overall_verdict == 'suspicious' %}
+                                Published email uses generic or disposable domain; personal accountability verification recommended.
+                            {% endif %}
+                        {% else %}
+                            Notice fails to publish verified contact details (Name, Official Email, Physical Postal Address) of a designated Grievance Redressal Officer as mandated under Section 8(9).
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="finding-card">
+                    <div class="card-header-line">
+                        <span>📜 Consent Notice &amp; Withdrawal (Sec. 6)</span>
+                        {% set notice_pass = report.checks['DPDP-01'].passed if report.checks else false %}
+                        {% set withdraw_pass = report.checks['DPDP-04'].passed if report.checks else false %}
+                        <span class="risk-pill {% if notice_pass and withdraw_pass %}risk-low{% else %}risk-med{% endif %}">
+                            {% if notice_pass and withdraw_pass %}Compliant{% else %}Gaps Identified{% endif %}
+                        </span>
+                    </div>
+                    <div class="card-body-text">
+                        {% if not withdraw_pass %}
+                            No accessible mechanism found allowing users to withdraw consent as easily as it was given (Section 6(4)).
+                        {% elif not notice_pass %}
+                            Privacy notice lacks clear itemized descriptions of personal data categories collected.
+                        {% else %}
+                            Statutory consent mechanisms, purpose limitation, and withdrawal channels are substantially documented.
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3-Step Remediation Plan -->
+    <div class="remediation-box">
+        <div class="section-title" style="border-bottom:none; margin-bottom: 3px;">Executive Remediation Roadmap (Immediate Priorities)</div>
+        <div class="step-row">
+            <div class="step-num">1.</div>
+            <div class="step-text">
+                <strong>Implement Pre-Consent Tag Gating:</strong> Configure Google Tag Manager / CDN edge rules to withhold third-party analytics and advertising pixels (Meta, Google, Clarity) until affirmative user consent is logged.
+            </div>
+        </div>
+        <div class="step-row">
+            <div class="step-num">2.</div>
+            <div class="step-text">
+                <strong>Publish Designated Grievance Officer:</strong> Ensure official name, direct corporate email, and Indian physical mailing address are displayed prominently in the footer and Privacy Policy as required by Section 8(9).
+            </div>
+        </div>
+        <div class="step-row">
+            <div class="step-num">3.</div>
+            <div class="step-text">
+                <strong>Deploy 8th Schedule Multi-Language Notice:</strong> Make itemized statutory notice available in English and scheduled Indian languages (Section 5(3)) with an explicit one-click consent withdrawal channel.
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Band -->
+    <div class="footer-band">
+        <table class="footer-table">
+            <tr>
+                <td>
+                    {% if report.branding and report.branding.is_custom %}
+                        Prepared by <strong>{{ report.branding.firm_name }}</strong> ({{ report.branding.contact_email }}) &bull; Auditor: {{ report.branding.auditor_name }} &bull; Confidential &amp; Privileged
+                    {% else %}
+                        DPDP Technical Compliance Engine &bull; Statutory Risk Evaluation &bull; Confidential &amp; Privileged
+                    {% endif %}
+                </td>
+                <td class="cta-cell">
+                    {% if report.branding and report.branding.is_custom and report.branding.website %}
+                        {{ report.branding.website }}
+                    {% else %}
+                        Full Forensic Audit &amp; Remediation Plan Available
+                    {% endif %}
+                </td>
+            </tr>
+        </table>
+    </div>
+
+</div>
+
+</body>
+</html>

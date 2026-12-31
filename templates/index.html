@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DPDP Compliance Scanner</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- ── HEADER ─────────────────────────────────────────────────── -->
+<header class="header">
+    <div class="header-inner">
+        <div class="logo">
+            <span class="logo-icon">🛡</span>
+            <div>
+                <div class="logo-title">DPDP Compliance Scanner</div>
+                <div class="logo-sub">Digital Personal Data Protection Act 2023 — India</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button id="openFolderBtn" class="theme-toggle" onclick="openReportsFolder()" aria-label="Open Reports Folder" title="Open Reports Folder on your computer">
+                <span class="theme-icon">📁</span>
+                <span class="theme-label">My Reports</span>
+            </button>
+            <button id="brandingSettingsBtn" class="theme-toggle" onclick="openSettingsModal()" aria-label="Consultancy Branding Settings" title="Configure Law Firm &amp; Consultancy White-Labeling">
+                <span class="theme-icon">⚙️</span>
+                <span class="theme-label">Settings</span>
+            </button>
+            <button id="themeToggleBtn" class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle color theme" title="Switch dark/light mode">
+                <span class="theme-icon" id="themeIcon">🌙</span>
+                <span class="theme-label" id="themeLabel">Dark Mode</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- ── MAIN ───────────────────────────────────────────────────── -->
+<main class="main">
+
+    <!-- ── AUDIT MODE TABS ────────────────────────────────────── -->
+    <div class="audit-tabs">
+        <button class="audit-tab active" id="tabSingle" onclick="switchAuditTab('single')">
+            🎯 Single Site Audit
+        </button>
+        <button class="audit-tab" id="tabBatch" onclick="switchAuditTab('batch')">
+            📑 Batch Multi-Site Audit
+        </button>
+    </div>
+
+    <!-- ── SCAN FORM ──────────────────────────────────────────── -->
+    <section class="card scan-card" id="scanCard">
+        <!-- Single Domain Mode -->
+        <div id="singleScanWrap">
+            <h2 class="card-title">Scan a Website</h2>
+            <p class="card-sub">
+                Enter any Indian website domain to check its DPDP Act 2023
+                compliance. The scanner will crawl the site, run 12 checks,
+                verify contact details, and generate a PDF audit report.
+            </p>
+
+            <div class="input-row">
+                <div class="input-wrap">
+                    <span class="input-prefix">https://</span>
+                    <input
+                        type="text"
+                        id="domainInput"
+                        class="domain-input"
+                        placeholder="flipkart.com"
+                        autocomplete="off"
+                        spellcheck="false"
+                    />
+                </div>
+                <button id="scanBtn" class="btn-scan" onclick="startScan()">
+                    <span id="scanBtnText">Scan Now</span>
+                </button>
+            </div>
+
+            <div class="example-domains">
+                <span class="example-label">Try:</span>
+                {% for domain in ["practo.com", "razorpay.com", "zomato.com", "policybazaar.com"] %}
+                <button class="chip" onclick="prefill('{{ domain }}')">{{ domain }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Batch Multi-Site Mode -->
+        <div id="batchScanWrap" class="hidden">
+            <h2 class="card-title">Batch Multi-Site Audit</h2>
+            <p class="card-sub">
+                Audit multiple websites in a sequential queue. Paste domains below (one per line) or upload a CSV file.
+            </p>
+
+            <div class="batch-input-area">
+                <textarea
+                    id="batchDomainsInput"
+                    class="batch-textarea"
+                    rows="5"
+                    placeholder="Enter multiple domains (one per line):&#10;razorpay.com&#10;practo.com&#10;zomato.com&#10;flipkart.com"
+                ></textarea>
+                <div class="batch-controls-row">
+                    <input type="file" id="batchFileInput" accept=".csv,.txt" style="display:none;" onchange="handleBatchFileSelect(event)">
+                    <button class="btn-secondary" type="button" onclick="document.getElementById('batchFileInput').click()">
+                        📁 Upload CSV / TXT
+                    </button>
+                    <span id="batchFileLabel" class="batch-file-label"></span>
+                    <button class="btn-scan" id="batchScanBtn" onclick="startBatchScan()">
+                        <span id="batchScanBtnText">🚀 Run Batch Audit</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── BATCH PROGRESS PANEL ────────────────────────────────── -->
+    <section class="card batch-card hidden" id="batchProgressCard">
+        <div class="progress-header">
+            <div>
+                <h2 class="card-title" id="batchProgressTitle">Batch Audit in Progress</h2>
+                <div class="progress-domain" id="batchProgressDomain">Preparing queue...</div>
+            </div>
+            <div class="spinner" id="batchSpinner"></div>
+        </div>
+        <div class="progress-track">
+            <div class="progress-bar" id="batchProgressBar" style="width: 0%"></div>
+        </div>
+        <div class="progress-percent" id="batchProgressPercent">0%</div>
+        <div class="batch-queue-list" id="batchQueueList"></div>
+    </section>
+
+    <!-- ── BATCH RESULTS PANEL ─────────────────────────────────── -->
+    <section class="card batch-results-card hidden" id="batchResultsCard">
+        <div class="batch-results-header">
+            <div>
+                <h2 class="card-title">Batch Audit Summary</h2>
+                <div class="card-sub" id="batchResultsSubtitle">Audit completed across domains</div>
+            </div>
+            <div class="actions-row batch-actions">
+                <button class="btn-download" onclick="downloadBatchCSV()">
+                    📊 Download CSV Summary
+                </button>
+                <button class="btn-pitch" onclick="downloadBatchZIP()">
+                    📦 Download All Reports (.ZIP)
+                </button>
+                <button class="btn-new" onclick="newBatchScan()">
+                    ↺ New Batch Scan
+                </button>
+            </div>
+        </div>
+        <div class="table-responsive" style="margin-top: 1.25rem;">
+            <table class="history-table batch-summary-table">
+                <thead>
+                    <tr>
+                        <th>Domain</th>
+                        <th>Status</th>
+                        <th>Score</th>
+                        <th>Grade</th>
+                        <th>Risk</th>
+                        <th>Critical</th>
+                        <th>Pre-Trackers</th>
+                        <th>Cross-Border</th>
+                        <th>CMP Verdict</th>
+                    </tr>
+                </thead>
+                <tbody id="batchResultsBody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ── PROGRESS PANEL (hidden until scan starts) ──────────── -->
+    <section class="card progress-card hidden" id="progressCard">
+        <div class="progress-header">
+            <div>
+                <h2 class="card-title" id="progressTitle">Scanning...</h2>
+                <div class="progress-domain" id="progressDomain"></div>
+            </div>
+            <div class="spinner hidden" id="spinner"></div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="progress-track">
+            <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+        </div>
+        <div class="progress-percent" id="progressPercent">0%</div>
+
+        <!-- Stage indicators -->
+        <div class="stages">
+            <div class="stage" id="stage-crawl">
+                <span class="stage-icon">🌐</span>
+                <span class="stage-label">Crawl</span>
+            </div>
+            <div class="stage-arrow">→</div>
+            <div class="stage" id="stage-tracker">
+                <span class="stage-icon">🕵️</span>
+                <span class="stage-label">Trackers</span>
+            </div>
+            <div class="stage-arrow">→</div>
+            <div class="stage" id="stage-audit">
+                <span class="stage-icon">🔍</span>
+                <span class="stage-label">Audit</span>
+            </div>
+            <div class="stage-arrow">→</div>
+            <div class="stage" id="stage-verify">
+                <span class="stage-icon">🔎</span>
+                <span class="stage-label">Verify</span>
+            </div>
+            <div class="stage-arrow">→</div>
+            <div class="stage" id="stage-score">
+                <span class="stage-icon">📊</span>
+                <span class="stage-label">Score</span>
+            </div>
+            <div class="stage-arrow">→</div>
+            <div class="stage" id="stage-report">
+                <span class="stage-icon">📄</span>
+                <span class="stage-label">Report</span>
+            </div>
+        </div>
+
+        <!-- Live log -->
+        <div class="log-box" id="logBox"></div>
+    </section>
+
+    <!-- ── RESULTS PANEL (hidden until scan completes) ────────── -->
+    <section class="card results-card hidden" id="resultsCard">
+
+        <!-- Remediation Delta Banner (Before vs. After) -->
+        <div class="remediation-diff-banner hidden" id="remediationDiffBanner">
+            <div class="diff-banner-header">
+                <span class="diff-badge" id="diffScoreBadge">+0 pts</span>
+                <div>
+                    <div class="diff-title" id="diffTitle">Remediation Progression</div>
+                    <div class="diff-sub" id="diffSubtitle">Compared to previous scan</div>
+                </div>
+            </div>
+            <div class="diff-details" id="diffDetails"></div>
+        </div>
+
+        <!-- Score hero -->
+        <div class="score-hero">
+            <div class="score-circle" id="scoreCircle">
+                <div class="score-number" id="scoreNumber">—</div>
+                <div class="score-label">/ 100</div>
+            </div>
+            <div class="score-info">
+                <div class="score-grade" id="scoreGrade">—</div>
+                <div class="score-risk"  id="scoreRisk">—</div>
+                <div class="score-url"   id="scoreUrl">—</div>
+                <div class="score-meta"  id="scoreMeta">—</div>
+            </div>
+        </div>
+
+        <!-- Summary stats -->
+        <div class="stats-row">
+            <div class="stat-box stat-pass">
+                <div class="stat-num" id="statPassed">—</div>
+                <div class="stat-lbl">Passed</div>
+            </div>
+            <div class="stat-box stat-fail">
+                <div class="stat-num" id="statFailed">—</div>
+                <div class="stat-lbl">Failed</div>
+            </div>
+            <div class="stat-box stat-critical">
+                <div class="stat-num" id="statCritical">—</div>
+                <div class="stat-lbl">Critical</div>
+            </div>
+            <div class="stat-box stat-high">
+                <div class="stat-num" id="statHigh">—</div>
+                <div class="stat-lbl">High</div>
+            </div>
+            <div class="stat-box stat-medium">
+                <div class="stat-num" id="statMedium">—</div>
+                <div class="stat-lbl">Medium</div>
+            </div>
+        </div>
+
+        <!-- Verification verdict -->
+        <div class="verify-verdict hidden" id="verifyVerdict">
+            <span class="verify-icon" id="verifyIcon">—</span>
+            <span class="verify-text" id="verifyText">—</span>
+        </div>
+
+        <!-- Checks table -->
+        <div class="checks-header-row">
+            <div>
+                <h3 class="section-label" style="margin-bottom: 2px;">All 12 DPDP Checks</h3>
+                <span class="checks-sub-hint">Click any check to view legal context &amp; remediation advice</span>
+            </div>
+            <div class="table-filters" id="tableFilters">
+                <button class="filter-pill active" id="filter-all" onclick="filterChecks('all')">All (<span id="filterAllCount">12</span>)</button>
+                <button class="filter-pill" id="filter-failed" onclick="filterChecks('failed')">Failed (<span id="filterFailCount">0</span>)</button>
+                <button class="filter-pill" id="filter-passed" onclick="filterChecks('passed')">Passed (<span id="filterPassCount">0</span>)</button>
+                <button class="filter-pill" id="filter-critical" onclick="filterChecks('critical')">Critical/High (<span id="filterCritCount">0</span>)</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="checks-table">
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">Rule</th>
+                        <th style="width: 47%;">Check</th>
+                        <th style="width: 18%;">Severity</th>
+                        <th style="width: 14%;">Result</th>
+                        <th style="width: 6%;"></th>
+                    </tr>
+                </thead>
+                <tbody id="checksBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Top deductions -->
+        <h3 class="section-label" id="deductionsLabel" style="display:none">
+            Score Deductions
+        </h3>
+        <div id="deductionsList"></div>
+
+        <!-- Passive Pre-Consent Audit Section -->
+        <div class="passive-audit-card hidden" id="passiveAuditCard">
+            <div class="passive-header">
+                <div>
+                    <h3 class="section-label" style="margin-bottom: 2px;">Pre-Consent Tracking &amp; Security</h3>
+                    <div class="passive-sub">Technical inspection on first page load before user interaction</div>
+                </div>
+                <span class="passive-badge" id="passiveStatusBadge">Readiness</span>
+            </div>
+
+            <!-- Inconclusive alert if bot challenge occurred -->
+            <div class="passive-alert hidden" id="passiveInconclusiveAlert">
+                <span class="passive-alert-icon">⚠️</span>
+                <div class="passive-alert-text" id="passiveInconclusiveText"></div>
+            </div>
+
+            <!-- 4-Stat Row -->
+            <div class="passive-stats-row">
+                <div class="passive-stat-box">
+                    <div class="passive-stat-num" id="statTrackersCount">0</div>
+                    <div class="passive-stat-lbl">Pre-Consent Trackers</div>
+                </div>
+                <div class="passive-stat-box">
+                    <div class="passive-stat-num" id="statTrackerCookiesCount">0</div>
+                    <div class="passive-stat-lbl">Tracker Cookies</div>
+                </div>
+                <div class="passive-stat-box">
+                    <div class="passive-stat-num" id="statCookieIssuesCount">0</div>
+                    <div class="passive-stat-lbl">Cookie Flag Issues</div>
+                </div>
+                <div class="passive-stat-box">
+                    <div class="passive-stat-num" id="statMissingHeadersCount">0</div>
+                    <div class="passive-stat-lbl">Missing Headers</div>
+                </div>
+            </div>
+
+            <!-- Trackers Sub-panel -->
+            <div class="passive-subsection" id="passiveTrackersSection">
+                <div class="passive-subtitle">Trackers Firing Before Interaction</div>
+                <div class="table-responsive" id="passiveTrackersList"></div>
+            </div>
+
+            <!-- Cookie Issues Sub-panel -->
+            <div class="passive-subsection" id="passiveCookiesSection">
+                <div class="passive-subtitle">Cookie Flag Issues</div>
+                <div class="table-responsive" id="passiveCookiesList"></div>
+            </div>
+
+            <!-- Security Headers Sub-panel -->
+            <div class="passive-subsection" id="passiveHeadersSection">
+                <div class="passive-subtitle">Security Headers Status</div>
+                <div class="table-responsive" id="passiveHeadersList"></div>
+            </div>
+
+            <!-- Cross-Border Data Transfer Sub-panel (DPDP Sec. 16) -->
+            <div class="passive-subsection" id="passiveCrossBorderSection">
+                <div class="passive-subtitle">Cross-Border Data Flow (DPDP Sec. 16)</div>
+                <div class="crossborder-header-line">
+                    <span id="crossBorderSummaryText" class="crossborder-stat">Analyzing destination jurisdictions...</span>
+                </div>
+                <div class="country-tags" id="crossBorderTags"></div>
+                <div class="table-responsive" id="crossBorderTableWrap" style="margin-top: 8px;">
+                    <table class="passive-mini-table" id="crossBorderTable">
+                        <thead>
+                            <tr>
+                                <th>Destination Host</th>
+                                <th>Resolved Jurisdiction</th>
+                                <th>Hosting Provider / Cloud</th>
+                                <th>Flow Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="crossBorderBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Post-Consent CMP Interaction Sub-panel -->
+            <div class="passive-subsection" id="passiveCmpSection">
+                <div class="passive-subtitle">Post-Consent CMP &amp; Cookie Banner Interaction</div>
+                <div id="cmpVerdictBadge" class="cmp-verdict-pill"></div>
+                <div id="cmpDetailsText" class="cmp-details-text"></div>
+                <div id="cmpPostTrackers" class="cmp-post-trackers hidden"></div>
+
+                <!-- Section 6(4) Withdrawal Parity -->
+                <div class="withdrawal-subbox hidden" id="withdrawalParityBox">
+                    <div class="withdrawal-header-line">
+                        <strong>Section 6(4) Consent Withdrawal Parity:</strong>
+                        <span id="withdrawalBadge" class="pill">—</span>
+                    </div>
+                    <div id="withdrawalDetail" class="cmp-details-text"></div>
+                </div>
+            </div>
+
+            <!-- Form Issues Sub-panel (optional) -->
+            <div class="passive-subsection hidden" id="passiveFormsSection">
+                <div class="passive-subtitle">Form Security Concerns</div>
+                <div id="passiveFormsList"></div>
+            </div>
+
+            <div class="passive-limitations">
+                * Note: Network tracker requests reflect first-load Indian visitor traffic. These serve as technical readiness indicators under DPDP Section 6.
+            </div>
+        </div>
+
+
+        <!-- Statutory Deep-Dive Section (Section 8 & Section 9) -->
+        <div class="passive-audit-card hidden" id="statutoryDeepDiveCard">
+            <div class="passive-header">
+                <div>
+                    <h3 class="section-label" style="margin-bottom: 2px;">Statutory Deep-Dive (Section 8 &amp; 9)</h3>
+                    <div class="passive-sub">spaCy Linguistic Classification &amp; Minor Protection Safeguards</div>
+                </div>
+                <span class="passive-badge" id="statutoryStatusBadge">Statutory Audits</span>
+            </div>
+
+            <div class="statutory-grid">
+                <!-- Section 8: Retention -->
+                <div class="statutory-col">
+                    <div class="statutory-header-line">
+                        <span class="statutory-title">Section 8: Data Retention &amp; Purpose Specification</span>
+                        <span class="pill" id="retentionClarityBadge">—</span>
+                    </div>
+                    <div class="statutory-note" id="retentionNote"></div>
+                    <div id="retentionVagueList" class="statutory-indicators-box vague-box hidden"></div>
+                    <div id="retentionConcreteList" class="statutory-indicators-box concrete-box hidden"></div>
+                </div>
+
+                <!-- Section 9: Children Safeguards -->
+                <div class="statutory-col">
+                    <div class="statutory-header-line">
+                        <span class="statutory-title">Section 9: Children's Data &amp; Behavioral Tracking</span>
+                        <span class="pill" id="childrenClarityBadge">—</span>
+                    </div>
+                    <div class="statutory-note" id="childrenNote"></div>
+                    <div id="childrenRiskList" class="statutory-indicators-box vague-box hidden"></div>
+                    <div id="childrenClausesList" class="statutory-indicators-box concrete-box hidden"></div>
+                </div>
+            </div>
+
+            <!-- Chapter III: DSAR & Rights Portal Verification -->
+            <div class="statutory-col dsar-full-row hidden" id="dsarAuditSection" style="margin-top: 12px;">
+                <div class="statutory-header-line">
+                    <span class="statutory-title">Chapter III: Data Principal Rights &amp; DSAR Channel Probe</span>
+                    <span class="pill" id="dsarClarityBadge">—</span>
+                </div>
+                <div class="statutory-note" id="dsarNote"></div>
+                <div id="dsarLinksWrap" class="hidden"></div>
+            </div>
+        </div>
+
+        <!-- Forensic Visual Evidence Card -->
+        <div class="passive-audit-card hidden" id="forensicEvidenceCard">
+            <div class="passive-header">
+                <div>
+                    <h3 class="section-label" style="margin-bottom: 2px;">Forensic Visual Evidence</h3>
+                    <div class="passive-sub">Unaltered Playwright snapshots captured prior to consent interaction (click image to zoom)</div>
+                </div>
+                <span class="passive-badge badge-active" id="evidenceTimestampBadge">Captured</span>
+            </div>
+            <div class="evidence-gallery" id="evidenceGallery"></div>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions-row">
+            <button class="btn-download" id="downloadBtn" onclick="downloadPDF()">
+                ⬇ Comprehensive Audit (PDF)
+            </button>
+            <button class="btn-pitch" id="downloadPitchBtn" onclick="downloadPitchPDF()">
+                📄 1-Page Executive Pitch (PDF)
+            </button>
+            <button class="btn-secondary" id="previewPitchBtn" onclick="openPdfPreview('pitch')">
+                👁 Preview 1-Page Pitch
+            </button>
+            <button class="btn-secondary" id="previewFullBtn" onclick="openPdfPreview('full')">
+                👁 Preview Full Audit
+            </button>
+            <button class="btn-secondary hidden" id="downloadEvidenceBtn" onclick="downloadEvidenceJSON()">
+                📥 Raw Telemetry (.JSON)
+            </button>
+            <button class="btn-secondary" id="copySummaryBtn" onclick="copyScanSummary()">
+                📋 Copy Summary
+            </button>
+            <button class="btn-new" onclick="newScan()">
+                ↺ New Scan
+            </button>
+        </div>
+    </section>
+
+    <!-- ── INCONCLUSIVE PANEL ─────────────────────────────────── -->
+    <section class="card inconclusive-card hidden" id="inconclusiveCard">
+        <div class="inconclusive-icon">⚠️</div>
+        <h3 class="inconclusive-title">Scan Inconclusive</h3>
+        <div class="inconclusive-target" id="inconclusiveDomain"></div>
+        <div class="inconclusive-reason-box" id="inconclusiveReason"></div>
+        <div class="inconclusive-detail" id="inconclusiveDetail"></div>
+        <div class="inconclusive-actions">
+            <button class="btn-new" onclick="newScan()">Try Another Site</button>
+        </div>
+    </section>
+
+    <!-- ── ERROR PANEL ────────────────────────────────────────── -->
+    <section class="card error-card hidden" id="errorCard">
+        <div class="error-icon">✗</div>
+        <h3 class="error-title">Scan Failed</h3>
+        <p class="error-msg" id="errorMsg"></p>
+        <button class="btn-new" onclick="newScan()">Try Again</button>
+    </section>
+
+    <!-- ── RECENT SCANS (PERSISTENT SQLITE) ───────────────────── -->
+    <section class="card history-card {% if not recent_scans %}hidden{% endif %}" id="historyCard">
+        <div class="history-header-row">
+            <div>
+                <h2 class="card-title" style="margin-bottom: 2px;">Saved Audit History</h2>
+                <div class="card-sub" style="margin-bottom: 0; font-size: 0.8rem;">Persisted locally across restarts — reload past reports or re-audit to compare remediation delta</div>
+            </div>
+        </div>
+        <div class="table-responsive" style="margin-top: 12px;">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Domain</th>
+                        <th>Score</th>
+                        <th>Grade</th>
+                        <th>Scanned</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                    {% for scan in recent_scans %}
+                    <tr id="hist-row-{{ scan.id }}">
+                        <td class="history-domain">{{ scan.domain }}</td>
+                        <td class="history-score">{{ scan.score }}</td>
+                        <td>
+                            <span class="grade-badge"
+                                  style="background: {{ scan.color }}22;
+                                         color: {{ scan.color }};
+                                         border-color: {{ scan.color }}">
+                                {{ scan.grade }}
+                            </span>
+                        </td>
+                        <td class="history-date">{{ scan.created_at[:16].replace("T", " ") }}</td>
+                        <td class="history-actions-cell">
+                            <button class="btn-hist" onclick="loadHistoryScan('{{ scan.id }}')" title="View saved report &amp; PDFs">👁 View</button>
+                            <button class="btn-hist btn-hist-rescan" onclick="reAuditDomain('{{ scan.domain }}')" title="Re-audit and compare Before/After delta">🔄 Re-Audit</button>
+                            <button class="btn-hist btn-hist-del" onclick="deleteHistoryScan('{{ scan.id }}')" title="Remove from history">🗑</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ── HOW IT WORKS ───────────────────────────────────────── -->
+    <section class="card info-card">
+        <h2 class="card-title">How It Works</h2>
+        <div class="steps-grid">
+            <div class="step">
+                <div class="step-num">01</div>
+                <div class="step-title">Crawl</div>
+                <div class="step-desc">
+                    Playwright fetches fully JS-rendered pages, finds
+                    the privacy policy, terms, and cookie pages.
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">02</div>
+                <div class="step-title">Audit</div>
+                <div class="step-desc">
+                    12 DPDP Act 2023 rules are checked using regex,
+                    spaCy NLP, and HTML analysis.
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">03</div>
+                <div class="step-title">Verify</div>
+                <div class="step-desc">
+                    DPO and Grievance contacts verified via DNS, MX,
+                    carrier lookup, and Wayback Machine.
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">04</div>
+                <div class="step-title">Report</div>
+                <div class="step-desc">
+                    A weighted risk score (0–100) with A–F grade and
+                    an executive PDF audit report are generated.
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ── SETTINGS / BRANDING MODAL ──────────────────────────────── -->
+    <div class="modal-overlay hidden" id="settingsModal" onclick="handleModalBackdropClick(event, 'settingsModal')">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h3 class="modal-title">⚙️ Law Firm &amp; Consultancy Branding</h3>
+                    <div class="modal-sub">White-label generated executive pitch and compliance audit PDF reports</div>
+                </div>
+                <button class="modal-close" onclick="closeSettingsModal()">&times;</button>
+            </div>
+            <form id="brandingForm" onsubmit="saveSettings(event)">
+                <div class="form-group">
+                    <label class="form-label" for="settingFirmName">Firm / Practice Name</label>
+                    <input type="text" id="settingFirmName" class="form-input" placeholder="e.g. Lex Data Advisory LLP" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="settingFirmTagline">Firm Tagline / Practice Description</label>
+                    <input type="text" id="settingFirmTagline" class="form-input" placeholder="e.g. Technology Law &amp; Statutory Risk Practice">
+                </div>
+                <div class="form-row">
+                    <div class="form-group form-col">
+                        <label class="form-label" for="settingAuditorName">Auditor / Lead Name</label>
+                        <input type="text" id="settingAuditorName" class="form-input" placeholder="e.g. Adv. Priya Sharma">
+                    </div>
+                    <div class="form-group form-col">
+                        <label class="form-label" for="settingAuditorTitle">Designation / Practice Lead</label>
+                        <input type="text" id="settingAuditorTitle" class="form-input" placeholder="e.g. Partner — Data Privacy &amp; Cybersecurity">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group form-col">
+                        <label class="form-label" for="settingContactEmail">Contact Email</label>
+                        <input type="email" id="settingContactEmail" class="form-input" placeholder="e.g. privacy@firm.law">
+                    </div>
+                    <div class="form-group form-col">
+                        <label class="form-label" for="settingWebsite">Website</label>
+                        <input type="text" id="settingWebsite" class="form-input" placeholder="e.g. https://lexdata.in">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Firm Logo (PNG / JPEG / WebP / SVG)</label>
+                    <div class="logo-upload-row">
+                        <input type="file" id="settingLogoFile" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)">
+                        <button type="button" class="btn-secondary" onclick="document.getElementById('settingLogoFile').click()">
+                            📷 Choose Logo
+                        </button>
+                        <div id="settingLogoPreviewWrap" class="logo-preview-wrap hidden">
+                            <img id="settingLogoPreview" class="logo-preview-img" alt="Firm Logo Preview">
+                            <button type="button" class="btn-remove-logo" onclick="removeLogo()" title="Remove logo">&times;</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="resetSettings()">Reset to Default</button>
+                    <button type="button" class="btn-secondary" onclick="closeSettingsModal()">Cancel</button>
+                    <button type="submit" class="btn-primary" id="saveBrandingBtn">Save Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── IN-APP PDF PREVIEW MODAL ───────────────────────────────── -->
+    <div class="modal-overlay hidden" id="pdfPreviewModal" onclick="handleModalBackdropClick(event, 'pdfPreviewModal')">
+        <div class="modal-card modal-preview-card">
+            <div class="modal-header">
+                <div>
+                    <h3 class="modal-title" id="pdfPreviewTitle">📄 PDF Preview</h3>
+                    <div class="modal-sub" id="pdfPreviewSubtitle">In-App Document Viewer</div>
+                </div>
+                <div class="preview-header-actions">
+                    <button class="btn-secondary btn-sm" onclick="printPreviewFrame()" title="Print this document">
+                        🖨 Print
+                    </button>
+                    <button class="btn-primary btn-sm" id="pdfPreviewDownloadBtn" onclick="downloadCurrentPreview()" title="Download PDF">
+                        ⬇ Download
+                    </button>
+                    <button class="modal-close" onclick="closePdfPreview()">&times;</button>
+                </div>
+            </div>
+            <div class="modal-body modal-preview-body">
+                <iframe id="pdfPreviewFrame" src="" class="pdf-iframe" title="PDF Document Preview"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── IMAGE LIGHTBOX MODAL ───────────────────────────────────── -->
+    <div class="modal-overlay hidden" id="imageLightboxModal" onclick="handleModalBackdropClick(event, 'imageLightboxModal')">
+        <div class="modal-card modal-preview-card" style="max-width: 960px; height: auto; max-height: 92vh;">
+            <div class="modal-header">
+                <div>
+                    <h3 class="modal-title" id="lightboxTitle">📸 Forensic Snapshot</h3>
+                    <div class="modal-sub" id="lightboxSubtitle">Captured by Headless Chromium prior to consent</div>
+                </div>
+                <button class="modal-close" onclick="closeImageLightbox()">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 1rem; text-align: center; overflow: auto; background: #0f172a;">
+                <img id="lightboxImg" src="" style="max-width: 100%; max-height: 76vh; border-radius: 6px; border: 1px solid #334155;" alt="Forensic Screenshot">
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast feedback element -->
+    <div id="toast" class="toast hidden"></div>
+</main>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────── -->
+<footer class="footer">
+    <p>
+        DPDP Compliance Scanner — Built for educational and research purposes only.
+        Not a substitute for legal advice.
+        <br>
+        <a href="https://github.com/YOUR_USERNAME/dpdp-compliance-scanner"
+           target="_blank" rel="noopener">
+            View on GitHub
+        </a>
+    </p>
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

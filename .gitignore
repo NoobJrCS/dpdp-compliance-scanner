@@ -1,0 +1,35 @@
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# Build & Standalone Executables (rebuilt via dpdp_desktop.spec / build_installer.ps1)
+build/
+dist/
+*.exe
+*.dmg
+*.app/
+
+# Generated audit outputs, local databases & logs
+reports/
+evidence/
+report_*.json
+evidence_*.json
+*.pdf
+*.db
+*.sqlite*
+*.log
+.dpdp_cache/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp

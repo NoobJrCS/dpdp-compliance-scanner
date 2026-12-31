@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DPDP Compliance Report — {{ report.target_url }}</title>
+    <link rel="stylesheet" href="{{ css_path }}">
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!-- PAGE 1: COVER PAGE                                           -->
+<!-- ============================================================ -->
+<div class="cover-page">
+
+    <div class="cover-header-band">
+        <table style="width:100%; border-collapse:collapse;">
+            <tr>
+                {% if report.branding and report.branding.logo_base64 %}
+                <td style="width: 60px; vertical-align: middle; padding-right: 10px;">
+                    <img src="{{ report.branding.logo_base64 }}" style="max-height: 38px; max-width: 120px; object-fit: contain;">
+                </td>
+                {% endif %}
+                <td style="vertical-align:middle;">
+                    <div class="cover-brand-title">
+                        {% if report.branding and report.branding.is_custom %}
+                            {{ report.branding.firm_name | upper }} &bull; STATUTORY ASSESSMENT
+                        {% else %}
+                            DPDP STATUTORY COMPLIANCE ASSESSMENT
+                        {% endif %}
+                    </div>
+                    <div class="cover-brand-sub">
+                        {% if report.branding and report.branding.is_custom %}
+                            {{ report.branding.firm_tagline }} &bull; Digital Personal Data Protection Act, 2023
+                        {% else %}
+                            Digital Personal Data Protection Act, 2023 (Act No. 22 of 2023)
+                        {% endif %}
+                    </div>
+                </td>
+                <td style="text-align:right; vertical-align:middle;">
+                    <span class="classification-pill">CONFIDENTIAL AUDIT</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="cover-body">
+        <div class="cover-eyebrow">STATUTORY PRIVACY &amp; DATA GOVERNANCE EVALUATION</div>
+        <div class="cover-title">
+            {{ report.target_url | replace("https://", "") | replace("http://", "") }}
+        </div>
+        <div class="cover-subtitle">Technical Compliance Assessment &amp; Statutory Risk Audit</div>
+
+        <!-- Corporate Scorecard Box -->
+        <div class="cover-scorecard-card">
+            <table class="cover-scorecard-table">
+                <tr>
+                    <td class="scorecard-gauge-cell">
+                        <div class="cover-score-block" style="border-color: {{ report.grade_color }}; color: {{ report.grade_color }};">
+                            <span class="score-number">{{ report.risk_score }}</span>
+                            <span class="score-label">/ 100</span>
+                        </div>
+                    </td>
+                    <td class="scorecard-details-cell">
+                        <div class="score-grade-badge" style="background: {{ report.grade_color }}18; color: {{ report.grade_color }}; border-color: {{ report.grade_color }};">
+                            GRADE {{ report.risk_grade }} &bull; {{ report.risk_level | upper }}
+                        </div>
+                        <div class="scorecard-statement">
+                            {% if report.risk_score >= 80 %}
+                                Substantial Statutory Compliance Demonstrated
+                            {% elif report.risk_score >= 60 %}
+                                Moderate Statutory Compliance — Priority Remediations Advised
+                            {% else %}
+                                High Statutory Non-Compliance — Urgent Corrective Action Required
+                            {% endif %}
+                        </div>
+                        <div class="scorecard-stats-line">
+                            <strong>{{ report.summary.passed }}</strong> of {{ report.summary.total_checks }} statutory checks passed &bull; 
+                            <strong>{{ report.summary.critical_failures }}</strong> critical &bull; 
+                            <strong>{{ report.summary.high_failures }}</strong> high-priority findings
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Meta Table -->
+        <table class="cover-meta-table">
+            <tr>
+                <td class="meta-key">Target Domain</td>
+                <td class="meta-value">{{ report.target_url }}</td>
+            </tr>
+            <tr>
+                <td class="meta-key">Assessment Date</td>
+                <td class="meta-value">{{ report.scan_date }} (Duration: {{ report.scan_duration_seconds }}s)</td>
+            </tr>
+            <tr>
+                <td class="meta-key">Statutory Framework</td>
+                <td class="meta-value">Digital Personal Data Protection Act, 2023 (DPDP Act, Act No. 22 of 2023)</td>
+            </tr>
+            <tr>
+                <td class="meta-key">Audit Scope</td>
+                <td class="meta-value">Public Privacy Notices, Pre-Consent Tracking, Grievance Framework</td>
+            </tr>
+            <tr>
+                <td class="meta-key">Inspection Engine</td>
+                <td class="meta-value">Playwright Chromium + spaCy NLP Verification</td>
+            </tr>
+            <tr>
+                <td class="meta-key">Report Classification</td>
+                <td class="meta-value"><strong>Confidential &amp; Privileged Compliance Assessment</strong></td>
+            </tr>
+            {% if report.branding and report.branding.is_custom %}
+            <tr>
+                <td class="meta-key">Auditing Practice</td>
+                <td class="meta-value"><strong>{{ report.branding.firm_name }}</strong> &bull; Lead: {{ report.branding.auditor_name }} ({{ report.branding.contact_email }})</td>
+            </tr>
+            {% endif %}
+        </table>
+    </div>
+
+</div>
+
+
+<!-- ============================================================ -->
+<!-- PAGE 2: EXECUTIVE SUMMARY                                    -->
+<!-- ============================================================ -->
+<div class="section no-break">
+    <div class="section-header">01 — Executive Summary</div>
+
+    <!-- 4-stat summary grid -->
+    <table class="summary-grid">
+        <tr>
+            <td>
+                <span class="stat-number stat-pass">
+                    {{ report.summary.passed }}
+                </span>
+                <span class="stat-label">Checks Passed</span>
+            </td>
+            <td>
+                <span class="stat-number stat-critical">
+                    {{ report.summary.critical_failures }}
+                </span>
+                <span class="stat-label">Critical Failures</span>
+            </td>
+            <td>
+                <span class="stat-number stat-high">
+                    {{ report.summary.high_failures }}
+                </span>
+                <span class="stat-label">High Failures</span>
+            </td>
+            <td>
+                <span class="stat-number stat-medium">
+                    {{ report.summary.medium_failures }}
+                </span>
+                <span class="stat-label">Medium Failures</span>
+            </td>
+        </tr>
+    </table>
+
+    <!-- Critical Violations Banner -->
+    {% if report.critical_violations %}
+    <div class="critical-banner">
+        <div class="banner-title">
+            ⚠ Critical Violations Detected — Immediate Action Required
+        </div>
+        {% for v in report.critical_violations %}
+        <div class="banner-item">
+            → {{ v.label }} ({{ v.rule_id }})
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-critical-banner">
+        ✓ No Critical violations detected. 
+          Review High and Medium findings below.
+    </div>
+    {% endif %}
+
+    <!-- Assessment Paragraph -->
+    <p style="font-size: 9pt; color: #374151; line-height: 1.7;">
+        This automated audit assessed <strong>{{ report.target_url }}</strong>
+        against <strong>{{ report.summary.total_checks }} compliance rules</strong>
+        derived from the Digital Personal Data Protection Act 2023 (DPDP Act).
+        The website achieved a risk score of
+        <strong style="color: {{ report.grade_color }};">
+            {{ report.risk_score }}/100 (Grade {{ report.risk_grade }})
+        </strong>,
+        indicating a <strong>{{ report.risk_level }}</strong> compliance posture.
+
+        {% if report.summary.critical_failures > 0 %}
+        <strong>{{ report.summary.critical_failures }} Critical violation(s)</strong>
+        were identified that represent direct non-compliance with mandatory 
+        provisions of the DPDP Act and require immediate remediation.
+        {% endif %}
+
+        A total of <strong>{{ report.score_breakdown.total_deducted }} points</strong>
+        were deducted from the maximum possible score of 100.
+        Detailed findings and remediation recommendations are provided in the 
+        sections below.
+    </p>
+</div>
+
+
+<!-- ============================================================ -->
+<!-- PAGE 2 CONT: SCORE BREAKDOWN                                 -->
+<!-- ============================================================ -->
+<div class="section no-break mt-16">
+    <div class="section-header">02 — Score Breakdown</div>
+
+    <p class="muted mb-8">
+        Each failed check deducts a weighted number of points based on its 
+        severity. Critical checks carry the highest weight.
+    </p>
+
+    {% if report.score_breakdown.deductions %}
+        {% for d in report.score_breakdown.deductions %}
+        <div class="score-bar-row no-break">
+            <div class="score-bar-label">
+                {{ d.rule_id }} — {{ d.label }}
+                <span class="muted">({{ d.severity }})</span>
+            </div>
+            <div class="score-bar-track">
+                <div class="score-bar-fill"
+                     style="width: {{ d.points_deducted }}%;
+                            background: {% if d.severity == 'Critical' %}#ef4444
+                                        {% elif d.severity == 'High' %}#f97316
+                                        {% else %}#eab308{% endif %};">
+                </div>
+            </div>
+            <div class="score-bar-points text-right">
+                −{{ d.points_deducted }} pts
+            </div>
+        </div>
+        {% endfor %}
+
+        <table style="width:100%; font-size:9pt; margin-top:12px;">
+            <tr>
+                <td style="color:#6b7280;">Total Deducted</td>
+                <td style="text-align:right; font-weight:800; color:#ef4444;">
+                    −{{ report.score_breakdown.total_deducted }} pts
+                </td>
+            </tr>
+            <tr>
+                <td style="color:#6b7280;">Final Score</td>
+                <td style="text-align:right; font-weight:800; 
+                           color:{{ report.grade_color }};">
+                    {{ report.risk_score }} / 100
+                </td>
+            </tr>
+        </table>
+    {% else %}
+        <p style="color:#22c55e; font-weight:600; font-size:9pt;">
+            ✓ No deductions — all checks passed.
+        </p>
+    {% endif %}
+</div>
+
+
+<!-- ============================================================ -->
+<!-- PAGE 3: DETAILED AUDIT FINDINGS                              -->
+<!-- ============================================================ -->
+<div class="section page-break">
+    <div class="section-header">03 — Detailed Audit Findings</div>
+
+    <table class="checks-table">
+        <thead>
+            <tr>
+                <th style="width:10%;">Rule ID</th>
+                <th style="width:35%;">Check</th>
+                <th style="width:12%;">Severity</th>
+                <th style="width:10%;">Result</th>
+                <th style="width:10%;">Pts Lost</th>
+                <th style="width:23%;">Check Method</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rule_id, check in report.checks.items() %}
+            <tr>
+                <td class="bold" style="color:#0f172a; font-size:8pt;">
+                    {{ rule_id }}
+                </td>
+                <td>{{ check.label }}</td>
+                <td>
+                    <span class="badge badge-{{ check.severity | lower }}">
+                        {{ check.severity }}
+                    </span>
+                </td>
+                <td>
+                    {% if check.passed %}
+                        <span class="badge badge-pass">Pass</span>
+                    {% else %}
+                        <span class="badge badge-fail">Fail</span>
+                    {% endif %}
+                </td>
+                <td class="text-center bold"
+                    style="color: {% if check.points_deducted > 0 %}
+                                      #ef4444{% else %}#22c55e{% endif %};">
+                    {% if check.points_deducted > 0 %}
+                        −{{ check.points_deducted }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </td>
+                <td class="muted">{{ check.check_type | replace("_", " ") }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+<!-- ============================================================ -->
+<!-- PAGE 4: RECOMMENDATIONS                                      -->
+<!-- ============================================================ -->
+<div class="section page-break">
+    <div class="section-header">04 — Remediation Recommendations</div>
+
+    <p class="muted mb-8">
+        Recommendations are ordered by severity. 
+        Critical and High items should be addressed first.
+    </p>
+
+    {% if report.recommendations %}
+    <table class="rec-table">
+        {% for rec in report.recommendations %}
+        <tr>
+            <td class="rec-number">{{ loop.index }}</td>
+            <td class="rec-severity">
+                {% if '[Critical]' in rec %}
+                    <span class="badge badge-critical">Critical</span>
+                {% elif '[High]' in rec %}
+                    <span class="badge badge-high">High</span>
+                {% else %}
+                    <span class="badge badge-medium">Medium</span>
+                {% endif %}
+            </td>
+            <td class="rec-text">
+                {{ rec | replace('[Critical] ', '') 
+                       | replace('[High] ', '') 
+                       | replace('[Medium] ', '') }}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p style="color:#22c55e; font-weight:600; font-size:9pt;">
+        ✓ No recommendations — all checks passed.
+    </p>
+    {% endif %}
+</div>
+
+
+<!-- ============================================================ -->
+<!-- PAGE 5: SCAN METADATA                                        -->
+<!-- ============================================================ -->
+<div class="section page-break">
+    <div class="section-header">05 — Scan Metadata</div>
+
+    <div class="section-subheader">Pages Successfully Crawled</div>
+
+    {% if report.pages_crawled %}
+    <table class="crawled-table">
+        <thead>
+            <tr>
+                <th style="width:25%;">Page Label</th>
+                <th style="width:55%;">URL</th>
+                <th style="width:20%;">Characters Extracted</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for page in report.pages_crawled %}
+            <tr>
+                <td class="bold">{{ page.label }}</td>
+                <td style="font-size:7.5pt; color:#6b7280;">{{ page.url }}</td>
+                <td class="text-center">{{ "{:,}".format(page.char_count) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color:#ef4444; font-size:9pt;">
+        No pages were successfully crawled.
+    </p>
+    {% endif %}
+
+    {% if report.crawl_errors %}
+    <div class="section-subheader mt-16">Crawl Errors</div>
+    {% for error in report.crawl_errors %}
+    <p style="font-size:8.5pt; color:#b91c1c; padding: 3px 0;">
+        ✗ {{ error }}
+    </p>
+    {% endfor %}
+    {% endif %}
+
+    <div class="section-subheader mt-16">Audit Configuration</div>
+    <table style="width:60%; font-size:9pt; border-collapse:collapse;">
+        <tr>
+            <td style="padding:5px 8px; color:#6b7280; 
+                       border-bottom:1px solid #e5e7eb; width:40%;">
+                Audit Framework
+            </td>
+            <td style="padding:5px 8px; 
+                       border-bottom:1px solid #e5e7eb; font-weight:500;">
+                DPDP Act 2023 (India)
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:5px 8px; color:#6b7280; 
+                       border-bottom:1px solid #e5e7eb;">
+                Total Rules
+            </td>
+            <td style="padding:5px 8px; 
+                       border-bottom:1px solid #e5e7eb; font-weight:500;">
+                {{ report.summary.total_checks }}
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:5px 8px; color:#6b7280; 
+                       border-bottom:1px solid #e5e7eb;">
+                Scan Engine
+            </td>
+            <td style="padding:5px 8px; 
+                       border-bottom:1px solid #e5e7eb; font-weight:500;">
+                Playwright + spaCy NLP
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:5px 8px; color:#6b7280;">
+                Report Generated
+            </td>
+            <td style="padding:5px 8px; font-weight:500;">
+                {{ report.scan_date }} in {{ report.scan_duration_seconds }}s
+            </td>
+        </tr>
+    </table>
+</div>
+<!-- ============================================================ -->
+<!-- INSERT THIS BLOCK BETWEEN SCAN METADATA AND DISCLAIMER      -->
+<!-- Replace your existing Page 5 closing </div> with this,     -->
+<!-- then add your disclaimer after it.                          -->
+<!-- ============================================================ -->
+
+
+<!-- ============================================================ -->
+<!-- PAGE 6: CONTACT VERIFICATION                                 -->
+<!-- ============================================================ -->
+<div class="section page-break">
+    <div class="section-header">06 — Contact Authenticity Verification</div>
+
+    <p class="muted mb-8">
+        Automated verification of Data Protection Officer (DPO) and Grievance contact details found
+        in the privacy policy. Checks include placeholder detection, DNS
+        resolution, MX records, SMTP deliverability (client mode), domain consistency,
+        phone carrier validation, and historical comparison via Wayback Machine.
+    </p>
+
+    {% if report.verification %}
+
+        {% set v = report.verification %}
+
+        <!-- ── Overall Verdict Banner ──────────────────────────── -->
+        {% if v.overall_verdict == "authentic" %}
+        <div class="verdict-banner verdict-authentic">
+            <div class="verdict-title">✓ Authentic — Contact details appear genuine</div>
+            <div class="verdict-detail">
+                All automated checks passed. Contact information appears to be
+                real and actively maintained.
+            </div>
+        </div>
+
+        {% elif v.overall_verdict == "suspicious" %}
+        <div class="verdict-banner verdict-suspicious">
+            <div class="verdict-title">⚠ Suspicious — Contact details have concerns</div>
+            <div class="verdict-detail">
+                No definitive fakes detected, but one or more warnings require
+                manual review before treating contacts as verified.
+            </div>
+        </div>
+
+        {% elif v.overall_verdict == "fake_detected" %}
+        <div class="verdict-banner verdict-fake">
+            <div class="verdict-title">✗ Fake / Placeholder Detected</div>
+            <div class="verdict-detail">
+                One or more contact details are placeholder or dummy values.
+                This indicates the DPO or grievance contact information has not been
+                properly published, in contravention of Sections 8(9) and 13 of
+                the DPDP Act 2023.
+            </div>
+        </div>
+
+        {% else %}
+        <div class="verdict-banner verdict-unknown">
+            <div class="verdict-title">? No Contact Details Found</div>
+            <div class="verdict-detail">
+                No DPO or grievance contact email, phone, or name could be extracted
+                from the crawled pages. Verification could not be performed.
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ── Email Verification ──────────────────────────────── -->
+        {% if v.email_checks %}
+        <div class="verify-subheader">Email Address Verification</div>
+
+        {% for ec in v.email_checks %}
+        <div class="verify-card no-break">
+            <div class="verify-card-header">{{ ec.email }}</div>
+            <div class="verify-card-body">
+                <table class="verify-check-table">
+
+                    <!-- Placeholder check -->
+                    <tr>
+                        <td class="verify-check-name">Placeholder Check</td>
+                        <td class="verify-check-result">
+                            {% if ec.checks.is_placeholder.passed %}
+                                <span class="icon-pass">✓</span>
+                            {% else %}
+                                <span class="icon-fail">✗</span>
+                            {% endif %}
+                        </td>
+                        <td class="verify-check-reason">
+                            {{ ec.checks.is_placeholder.reason }}
+                        </td>
+                    </tr>
+
+                    <!-- DNS domain check -->
+                    <tr>
+                        <td class="verify-check-name">Domain Exists (DNS)</td>
+                        <td class="verify-check-result">
+                            {% if ec.checks.domain_exists.passed %}
+                                <span class="icon-pass">✓</span>
+                            {% else %}
+                                <span class="icon-fail">✗</span>
+                            {% endif %}
+                        </td>
+                        <td class="verify-check-reason">
+                            {{ ec.checks.domain_exists.reason }}
+                        </td>
+                    </tr>
+
+                    <!-- MX record check -->
+                    <tr>
+                        <td class="verify-check-name">MX Records</td>
+                        <td class="verify-check-result">
+                            {% if ec.checks.mx_record.passed %}
+                                <span class="icon-pass">✓</span>
+                            {% else %}
+                                <span class="icon-fail">✗</span>
+                            {% endif %}
+                        </td>
+                        <td class="verify-check-reason">
+                            {{ ec.checks.mx_record.reason }}
+                        </td>
+                    </tr>
+
+                    <!-- SMTP reachability check -->
+                    <tr>
+                        <td class="verify-check-name">SMTP Reachability</td>
+                        <td class="verify-check-result">
+                            {% if ec.checks.smtp_reachable.passed %}
+                                {% if ec.checks.smtp_reachable.conclusive %}
+                                    <span class="icon-pass">✓</span>
+                                {% else %}
+                                    <span class="icon-info">–</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="icon-fail">✗</span>
+                            {% endif %}
+                        </td>
+                        <td class="verify-check-reason">
+                            {% if ec.checks.smtp_reachable.skipped %}
+                                <span class="muted">(prospecting mode — passive audit)</span>
+                            {% elif not ec.checks.smtp_reachable.conclusive %}
+                                <span class="muted">(inconclusive — not penalised)</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Domain consistency check -->
+                    <tr>
+                        <td class="verify-check-name">Domain Consistency</td>
+                        <td class="verify-check-result">
+                            {% if ec.checks.domain_consistency.warning %}
+                                <span class="icon-warn">⚠</span>
+                            {% else %}
+                                <span class="icon-pass">✓</span>
+                            {% endif %}
+                        </td>
+                        <td class="verify-check-reason">
+                            {{ ec.checks.domain_consistency.reason }}
+                        </td>
+                    </tr>
+
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="verify-subheader">Email Address Verification</div>
+        <div class="no-contacts-box">No compliance-related email addresses found.</div>
+        {% endif %}
+
+
+        <!-- ── Phone Verification ──────────────────────────────── -->
+        {% if v.phone_checks %}
+        <div class="verify-subheader">Phone Number Verification</div>
+
+        {% for pc in v.phone_checks %}
+        <div class="verify-card no-break">
+            <div class="verify-card-header">+91 {{ pc.phone }}</div>
+            <div class="verify-card-body">
+                <table class="verify-check-table">
+
+                    <!-- Placeholder check -->
+                    <tr>
+                        <td class="verify-check-name">Placeholder Check</td>
+                        <td class="verify-check-result">
+                            {% if pc.checks.is_placeholder.passed %}
+                                <span class="icon-pass">✓</span>
+                            {% else %}
+                                <span class="icon-fail">✗</span>
+                            {% endif %}
+                        </td>
+                        <td class="verify-check-reason">
+                            {{ pc.checks.is_placeholder.reason }}
+                        </td>
+                    </tr>
+
+                    <!-- Carrier check -->
+                    <tr>
+                        <td class="verify-check-name">Carrier (TRAI Series)</td>
+                        <td class="verify-check-result">
+                            {% if pc.checks.carrier.warning is defined and pc.checks.carrier.warning %}
+                                <span class="icon-warn">⚠</span>
+                            {% elif pc.checks.carrier.passed %}
+                                <span class="icon-pass">✓</span>
+                            {% else %}
+                                <span class="icon-fail">✗</span>
+                            {% endif %}
+                        </td>
+                        <td class="verify-check-reason">
+                            {{ pc.checks.carrier.reason }}
+                            {% if pc.checks.carrier.operator %}
+                                <span class="operator-badge">
+                                    {{ pc.checks.carrier.operator }}
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+
+        <!-- ── Name Verification ───────────────────────────────── -->
+        {% if v.name_checks %}
+        <div class="verify-subheader">Officer Name Verification</div>
+
+        {% for nc in v.name_checks %}
+        <div class="verify-card no-break">
+            <div class="verify-card-header">{{ nc.name }}</div>
+            <div class="verify-card-body">
+                <table class="verify-check-table">
+                    <tr>
+                        <td class="verify-check-name">Placeholder Check</td>
+                        <td class="verify-check-result">
+                            {% if nc.checks.is_placeholder.passed %}
+                                <span class="icon-pass">✓</span>
+                            {% else %}
+                                <span class="icon-fail">✗</span>
+                            {% endif %}
+                        </td>
+                        <td class="verify-check-reason">
+                            {{ nc.checks.is_placeholder.reason }}
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+        {% endif %}
+
+
+        <!-- ── Historical Verification ─────────────────────────── -->
+        {% if v.history and v.history.checked %}
+        <div class="verify-subheader">Historical Verification (Wayback Machine)</div>
+
+        {% if v.history.snapshot_found %}
+        <div class="history-block {% if v.history.emails_changed %}history-changed{% endif %}">
+            <div class="history-title">
+                {% if v.history.emails_changed %}
+                    ⚠ Contact details changed since archived snapshot
+                {% else %}
+                    ✓ Contact details consistent with historical snapshot
+                {% endif %}
+            </div>
+            <div class="history-detail">
+                {{ v.history.reason }}
+                {% if v.history.snapshot_url %}
+                <br>
+                <span class="muted">
+                    Snapshot date: {{ v.history.snapshot_date }} —
+                    Archive URL: {{ v.history.snapshot_url[:80] }}...
+                </span>
+                {% endif %}
+                {% if v.history.historical_emails %}
+                <br>
+                <span class="muted">
+                    Historical emails found:
+                    {{ v.history.historical_emails | join(", ") }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="no-contacts-box">
+            {{ v.history.reason or "No archived snapshot found for this site." }}
+        </div>
+        {% endif %}
+        {% endif %}
+
+
+        <!-- ── Failures & Warnings Summary ─────────────────────── -->
+        {% if v.failures or v.warnings %}
+        <div class="verify-subheader mt-16">Issues & Warnings Summary</div>
+
+        {% for failure in v.failures %}
+        <div style="padding: 4px 10px; margin-bottom: 4px;
+                    background: #fef2f2; border-left: 3px solid #ef4444;
+                    font-size: 8.5pt; color: #7f1d1d;">
+            ✗ {{ failure }}
+        </div>
+        {% endfor %}
+
+        {% for warning in v.warnings %}
+        <div style="padding: 4px 10px; margin-bottom: 4px;
+                    background: #fffbeb; border-left: 3px solid #f59e0b;
+                    font-size: 8.5pt; color: #78350f;">
+            ⚠ {{ warning }}
+        </div>
+        {% endfor %}
+        {% endif %}
+
+    {% else %}
+    <!-- Verification wasn't run (e.g. crawl failed entirely) -->
+    <div class="no-contacts-box">
+        Contact verification was not performed — no pages were successfully
+        crawled for this domain.
+    </div>
+    {% endif %}
+
+</div>
+
+
+<!-- ============================================================ -->
+<!-- PAGE 7: PASSIVE PRE-CONSENT AUDIT & TECHNICAL SECURITY       -->
+<!-- ============================================================ -->
+<div class="section page-break">
+    <div class="section-header">07 — Passive Pre-Consent Tracking &amp; Security</div>
+
+    <p class="muted mb-8">
+        Passive technical evaluation of the homepage on initial load prior to any user
+        clicks, consent interaction, or form submission. Evaluates third-party network requests,
+        cookie security attributes, main-document HTTP security headers, and form action targets.
+    </p>
+
+    {% if report.passive_audit %}
+        {% set pa = report.passive_audit %}
+
+        {% if pa.status == "inconclusive" %}
+        <div class="verdict-banner verdict-suspicious">
+            <div class="verdict-title">⚠ Inconclusive — Bot-Protection Challenge Detected</div>
+            <div class="verdict-detail">
+                {{ pa.error }}
+                The site intercepted automated scanning with a challenge gate.
+                Passive audit results cannot be relied upon and must be verified in a manual browser.
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 4-Stat Grid for Passive Audit -->
+        <table class="summary-grid mb-16">
+            <tr>
+                <td>
+                    <span class="stat-number {% if pa.tracker_requests %}stat-fail{% else %}stat-pass{% endif %}">
+                        {{ pa.tracker_requests | length }}
+                    </span>
+                    <span class="stat-label">Trackers Before Consent</span>
+                </td>
+                <td>
+                    <span class="stat-number {% if pa.tracker_cookies %}stat-fail{% else %}stat-pass{% endif %}">
+                        {{ pa.tracker_cookies | length }}
+                    </span>
+                    <span class="stat-label">Tracker Cookies Set</span>
+                </td>
+                <td>
+                    <span class="stat-number {% if pa.cookie_issues %}stat-fail{% else %}stat-pass{% endif %}">
+                        {{ pa.cookie_issues | length }}
+                    </span>
+                    <span class="stat-label">Cookie Flag Issues</span>
+                </td>
+                <td>
+                    <span class="stat-number {% if pa.missing_headers %}stat-fail{% else %}stat-pass{% endif %}">
+                        {{ pa.missing_headers | length }}
+                    </span>
+                    <span class="stat-label">Missing Security Headers</span>
+                </td>
+            </tr>
+        </table>
+
+        <!-- 1. Trackers Section -->
+        <div class="verify-subheader">Third-Party Trackers (Fired Prior to Consent)</div>
+        {% if pa.tracker_requests %}
+        <table class="checks-table mb-16">
+            <thead>
+                <tr>
+                    <th style="width: 32%;">Tracker Service</th>
+                    <th style="width: 20%;">Category</th>
+                    <th style="width: 14%;">Requests</th>
+                    <th style="width: 34%;">Target Domain / Resource</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in pa.tracker_requests %}
+                <tr>
+                    <td><strong>{{ t.name }}</strong></td>
+                    <td>
+                        <span class="operator-badge">{{ t.category }}</span>
+                    </td>
+                    <td style="text-align: center; font-weight: 600;">{{ t.request_count }}x</td>
+                    <td style="font-size: 7.5pt; color: #4b5563; word-break: break-all;">
+                        {{ t.example_url[:80] }}{% if t.example_url | length > 80 %}...{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="no-contacts-box mb-16" style="border-style: solid; border-color: #bbf7d0; background: #f0fdf4; color: #166534;">
+            ✓ No known third-party tracking scripts fired before user interaction.
+        </div>
+        {% endif %}
+
+        <!-- 1.5 Monitoring & Diagnostics Section -->
+        {% if pa.monitoring_requests %}
+        <div class="verify-subheader mt-16">Operational Monitoring &amp; Telemetry (Excluded from Ad Tracker Count)</div>
+        <p class="muted mb-8" style="font-size: 8pt;">
+            The following services capture technical application telemetry, error tracking, or performance metrics (APM / RUM). They are engineering diagnostics rather than commercial advertising scripts and are tracked separately.
+        </p>
+        <table class="checks-table mb-16">
+            <thead>
+                <tr>
+                    <th style="width: 32%;">Monitoring Service</th>
+                    <th style="width: 20%;">Type</th>
+                    <th style="width: 14%;">Requests</th>
+                    <th style="width: 34%;">Target Endpoint / Resource</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in pa.monitoring_requests %}
+                <tr>
+                    <td><strong>{{ m.name }}</strong></td>
+                    <td>
+                        <span class="operator-badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;">Diagnostic (APM)</span>
+                    </td>
+                    <td style="text-align: center; font-weight: 600;">{{ m.request_count }}x</td>
+                    <td style="font-size: 7.5pt; color: #4b5563; word-break: break-all;">
+                        {{ m.example_url[:80] }}{% if m.example_url | length > 80 %}...{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+
+        <!-- 2. Cookie Flag Security Issues -->
+        {% if pa.cookie_issues %}
+        <div class="verify-subheader">Cookie Flag Issues (Secure / SameSite / HttpOnly)</div>
+        <table class="checks-table mb-16">
+            <thead>
+                <tr>
+                    <th style="width: 30%;">Cookie Name</th>
+                    <th style="width: 25%;">Domain</th>
+                    <th style="width: 45%;">Detected Configuration Issues</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in pa.cookie_issues[:15] %}
+                <tr>
+                    <td style="font-family: monospace; font-size: 8pt;"><strong>{{ c.name }}</strong></td>
+                    <td style="font-size: 8pt; color: #6b7280;">{{ c.domain }}</td>
+                    <td>
+                        {% for issue in c.issues %}
+                        <span style="display: inline-block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; font-size: 7.5pt; padding: 1px 5px; border-radius: 3px; margin: 1px;">
+                            {{ issue }}
+                        </span>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if pa.cookie_issues | length > 15 %}
+        <p class="muted mb-16" style="font-size: 8pt;">
+            * Truncated: {{ pa.cookie_issues | length - 15 }} additional cookie issue(s) omitted for report length.
+        </p>
+        {% endif %}
+        {% endif %}
+
+        <!-- 3. Security Headers Checklist -->
+        <div class="verify-subheader">HTTP Response Security Headers (Indicators)</div>
+        <table class="checks-table mb-16">
+            <thead>
+                <tr>
+                    <th style="width: 35%;">Header Name</th>
+                    <th style="width: 15%;">Status</th>
+                    <th style="width: 50%;">Security Role &amp; Rationale</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if pa.missing_headers %}
+                    {% for h in pa.missing_headers %}
+                    <tr>
+                        <td><strong>{{ h.header }}</strong></td>
+                        <td style="text-align: center;"><span class="icon-fail">Missing</span></td>
+                        <td style="font-size: 8pt; color: #4b5563;">{{ h.why }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #166534; background: #f0fdf4;">
+                            ✓ Key security headers (HSTS, CSP, X-Content-Type-Options, Referrer-Policy, Clickjacking protection) detected.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+
+        <!-- 3.5 Section 6(4) Consent Withdrawal Parity -->
+        {% set cw = pa.consent_withdrawal_audit %}
+        {% if cw %}
+        <div class="verify-subheader">Consent Withdrawal Parity (DPDP Section 6(4))</div>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; margin-bottom: 16px;">
+            <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                    <td style="width: 65%; font-size: 9pt; font-weight: 700; color: #1e293b;">
+                        Mechanism: {{ cw.control_type | default("None Detected") }}
+                        {% if cw.control_label %}<span style="color: #0284c7;">(&ldquo;{{ cw.control_label }}&rdquo;)</span>{% endif %}
+                    </td>
+                    <td style="width: 35%; text-align: right;">
+                        <span class="pill {% if cw.parity_compliant %}pill-authentic{% else %}pill-suspicious{% endif %}">
+                            {% if cw.parity_compliant %}✓ Parity Verified{% else %}⚠ Withdrawal Gap{% endif %}
+                        </span>
+                    </td>
+                </tr>
+            </table>
+            <div style="font-size: 8pt; color: #475569; margin-top: 4px;">
+                <strong>Verdict:</strong> {{ cw.verdict }}
+                {% if cw.remediation %}<br><em>Remediation: {{ cw.remediation }}</em>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 4. Form Issues (if any) -->
+        {% if pa.form_issues %}
+        <div class="verify-subheader">Form Submission Security Concerns</div>
+        <div class="mb-16">
+            {% for f in pa.form_issues %}
+            <div style="padding: 5px 10px; margin-bottom: 4px; background: #fef2f2; border-left: 3px solid #ef4444; font-size: 8.5pt; color: #7f1d1d;">
+                ✗ [{{ f.type }}] {{ f.detail }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Limitations Callout -->
+        <div style="background: #f8fafc; border-left: 3px solid #64748b; padding: 8px 12px; font-size: 8pt; color: #475569; margin-top: 10px;">
+            <strong>Technical Context &amp; Readiness Limitations:</strong>
+            <ul style="margin-left: 16px; margin-top: 4px;">
+                {% for lim in pa.limitations %}
+                <li>{{ lim }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+    {% else %}
+    <div class="no-contacts-box">
+        Passive pre-consent audit data was not collected or was skipped for this scan.
+    </div>
+    {% endif %}
+
+</div>
+
+
+<!-- ============================================================ -->
+
+<!-- ============================================================ -->
+<!-- PAGE 8: STATUTORY DEEP-DIVE: RETENTION & CHILDREN SAFEGUARDS -->
+<!-- ============================================================ -->
+<div class="section page-break">
+    <div class="section-header">08 — Statutory Deep-Dive: Retention &amp; Children Safeguards</div>
+
+    <!-- 1. Data Retention & Purpose Specification (Section 8(7) DPDP Act) -->
+    <div class="verify-subheader">Data Retention &amp; Purpose Specification NLP Audit (Section 8(7))</div>
+    <p class="muted mb-12">
+        Section 8(7) mandates Data Fiduciaries erase personal data upon purpose fulfillment or consent withdrawal, unless retention is strictly necessary under Indian statutory law. Indefinite retention catch-alls represent clear statutory liability.
+    </p>
+
+    {% set ret = report.retention_audit %}
+    {% if ret %}
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 16px;">
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+            <tr>
+                <td style="width: 60%; font-size: 10pt; font-weight: 700; color: #1e293b;">
+                    Clarity Assessment: 
+                    <span style="color: {% if ret.compliant %}#16a34a{% else %}#dc2626{% endif %};">
+                        {{ ret.clarity_level | default("Audited") }}
+                    </span>
+                </td>
+                <td style="width: 40%; text-align: right;">
+                    <span class="pill {% if ret.compliant %}pill-authentic{% else %}pill-suspicious{% endif %}">
+                        {% if ret.compliant %}✓ Purpose-Bound Retention{% else %}⚠ Indefinite / Vague Retention Clause{% endif %}
+                    </span>
+                </td>
+            </tr>
+        </table>
+        {% if ret.notes %}
+        <div style="font-size: 8.5pt; color: #475569; margin-bottom: 8px;">
+            <strong>Analyst Note:</strong> {{ ret.notes }}
+        </div>
+        {% endif %}
+
+        {% if ret.vague_indicators %}
+        <div style="margin-top: 8px; padding: 8px; background: #fef2f2; border-left: 3px solid #ef4444; font-size: 8pt; color: #991b1b;">
+            <strong>Flagged Vague / Indefinite Catch-All Provisions:</strong>
+            <ul style="margin-left: 16px; margin-top: 4px;">
+                {% for vi in ret.vague_indicators %}
+                <li>&ldquo;{{ vi }}&rdquo;</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if ret.concrete_indicators %}
+        <div style="margin-top: 8px; padding: 8px; background: #f0fdf4; border-left: 3px solid #22c55e; font-size: 8pt; color: #166534;">
+            <strong>Compliant Purpose-Bound Criteria:</strong>
+            <ul style="margin-left: 16px; margin-top: 4px;">
+                {% for ci in ret.concrete_indicators %}
+                <li>&ldquo;{{ ci }}&rdquo;</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 2. Children's Data & Behavioral Tracking Audit (Section 9 DPDP Act) -->
+    <div class="verify-subheader">Children's Data &amp; Behavioral Tracking Audit (Section 9)</div>
+    <p class="muted mb-12">
+        Section 9 strictly prohibits tracking or behavioral monitoring of children, targeted advertising directed at children, and processing of children's data without verifiable parental consent.
+    </p>
+
+    {% set ch = report.children_audit %}
+    {% if ch %}
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 16px;">
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+            <tr>
+                <td style="width: 60%; font-size: 10pt; font-weight: 700; color: #1e293b;">
+                    Section 9 Posture: 
+                    <span style="color: {% if ch.compliant %}#16a34a{% else %}#dc2626{% endif %};">
+                        {{ ch.clarity_level | default("Audited") }}
+                    </span>
+                </td>
+                <td style="width: 40%; text-align: right;">
+                    <span class="pill {% if ch.compliant %}pill-authentic{% else %}pill-suspicious{% endif %}">
+                        {% if ch.compliant %}✓ Minor Safeguards Articulated{% else %}⚠ High Risk / Deficient Safeguards{% endif %}
+                    </span>
+                </td>
+            </tr>
+        </table>
+        {% if ch.notes %}
+        <div style="font-size: 8.5pt; color: #475569; margin-bottom: 8px;">
+            <strong>Analyst Note:</strong> {{ ch.notes }}
+        </div>
+        {% endif %}
+
+        {% if ch.risk_factors %}
+        <div style="margin-top: 8px; padding: 8px; background: #fef2f2; border-left: 3px solid #ef4444; font-size: 8pt; color: #991b1b;">
+            <strong>Section 9(3) Risk Factors (Trackers / Targeted Ads):</strong>
+            <ul style="margin-left: 16px; margin-top: 4px;">
+                {% for rf in ch.risk_factors %}
+                <li>{{ rf }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if ch.under_18_clauses %}
+        <div style="margin-top: 8px; padding: 8px; background: #eff6ff; border-left: 3px solid #3b82f6; font-size: 8pt; color: #1e40af;">
+            <strong>Detected Minor Definition / Age Restrictions:</strong>
+            <ul style="margin-left: 16px; margin-top: 4px;">
+                {% for uc in ch.under_18_clauses %}
+                <li>&ldquo;{{ uc }}&rdquo;</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if ch.parental_consent_clauses %}
+        <div style="margin-top: 8px; padding: 8px; background: #f0fdf4; border-left: 3px solid #22c55e; font-size: 8pt; color: #166534;">
+            <strong>Parental / Guardian Consent Provisions:</strong>
+            <ul style="margin-left: 16px; margin-top: 4px;">
+                {% for pc in ch.parental_consent_clauses %}
+                <li>&ldquo;{{ pc }}&rdquo;</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- 3. Chapter III Data Principal Rights & DSAR Channels -->
+    <div class="verify-subheader">Data Principal Rights &amp; DSAR Channel Verification (Chapter III)</div>
+    <p class="muted mb-12">
+        Chapter III guarantees Data Principals the right to access, correct, update, and erase personal data, and nominate representatives. Live HTTP reachability probes verify that published DSAR links resolve properly rather than leading to broken endpoints.
+    </p>
+
+    {% set dsar = report.dsar_audit %}
+    {% if dsar %}
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; margin-bottom: 16px;">
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+            <tr>
+                <td style="width: 60%; font-size: 10pt; font-weight: 700; color: #1e293b;">
+                    Channel Type:
+                    <span style="color: {% if dsar.compliant %}#16a34a{% else %}#dc2626{% endif %};">
+                        {{ dsar.mechanism_type | default("Audited") }}
+                    </span>
+                </td>
+                <td style="width: 40%; text-align: right;">
+                    <span class="pill {% if dsar.compliant %}pill-authentic{% else %}pill-suspicious{% endif %}">
+                        {{ dsar.clarity_level | default("Verified") }}
+                    </span>
+                </td>
+            </tr>
+        </table>
+        {% if dsar.notes %}
+        <div style="font-size: 8.5pt; color: #475569; margin-bottom: 8px;">
+            <strong>Verification Result:</strong> {{ dsar.notes }}
+        </div>
+        {% endif %}
+        {% if dsar.dsar_urls %}
+        <table class="checks-table" style="margin-top: 6px;">
+            <thead>
+                <tr>
+                    <th style="width: 32%;">Rights / DSAR Link</th>
+                    <th style="width: 50%;">Target Endpoint</th>
+                    <th style="width: 18%; text-align: center;">HTTP Probe</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in dsar.dsar_urls %}
+                <tr>
+                    <td><strong>{{ u.label }}</strong></td>
+                    <td style="font-size: 7.5pt; word-break: break-all;">{{ u.url }}</td>
+                    <td style="text-align: center;">
+                        {% if u.live %}
+                            <span class="icon-pass">HTTP {{ u.http_status }} OK</span>
+                        {% else %}
+                            <span class="icon-fail">{{ u.http_status or "Timeout" }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Formal Consultancy / Legal Practice Sign-off Box -->
+    {% if report.branding %}
+    <div style="background: #ffffff; border: 1.5px solid #0284c7; border-radius: 6px; padding: 12px; margin-top: 20px;">
+        <table style="width: 100%; border-collapse: collapse;">
+            <tr>
+                <td style="width: 70%; vertical-align: top;">
+                    <div style="font-size: 10pt; font-weight: 800; color: #0f172a; text-transform: uppercase;">
+                        {{ report.branding.firm_name }}
+                    </div>
+                    <div style="font-size: 8pt; color: #0284c7; font-weight: 600; margin-bottom: 4px;">
+                        {{ report.branding.firm_tagline }}
+                    </div>
+                    <div style="font-size: 8pt; color: #475569;">
+                        Practice Lead: <strong>{{ report.branding.auditor_name }}</strong> &bull; {{ report.branding.auditor_title }}<br>
+                        Inquiries &amp; Remediation Assistance: <a href="mailto:{{ report.branding.contact_email }}" style="color: #0284c7;">{{ report.branding.contact_email }}</a> &bull; {{ report.branding.website }}
+                    </div>
+                </td>
+                <td style="width: 30%; text-align: right; vertical-align: middle;">
+                    {% if report.branding.logo_base64 %}
+                    <img src="{{ report.branding.logo_base64 }}" style="max-height: 45px; max-width: 140px; object-fit: contain;">
+                    {% else %}
+                    <div style="display: inline-block; border: 1px dashed #94a3b8; padding: 8px 12px; border-radius: 4px; font-size: 7.5pt; color: #64748b; text-align: center;">
+                        Official Audit Attestation<br>
+                        <strong>{{ report.scan_date }}</strong>
+                    </div>
+                    {% endif %}
+                </td>
+            </tr>
+        </table>
+    </div>
+    {% endif %}
+
+</div>
+
+
+<!-- ============================================================ -->
+<!-- PAGE 9: FORENSIC VISUAL EVIDENCE & REMEDIATION COMPARISON    -->
+<!-- ============================================================ -->
+{% set rd = report.remediation_diff %}
+{% set fe = report.passive_audit.forensic_evidence if report.passive_audit else None %}
+{% if (rd and rd.has_previous) or (fe and (fe.banner_screenshot_b64 or fe.viewport_screenshot_b64)) %}
+<div class="section page-break">
+    <div class="section-header">09 — Visual Forensic Evidence &amp; Remediation Progression</div>
+
+    {% if rd and rd.has_previous %}
+    <div class="verify-subheader">Before vs. After Remediation Progression</div>
+    <div style="background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 6px; padding: 12px; margin-bottom: 16px;">
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px;">
+            <tr>
+                <td style="font-size: 10pt; font-weight: 700; color: #0c4a6e;">
+                    Compared against prior scan on {{ rd.previous_date }}:
+                    Score {{ rd.previous_score }} &rarr; {{ report.risk_score }}
+                    (<strong>{% if rd.score_delta >= 0 %}+{% endif %}{{ rd.score_delta }} pts</strong>)
+                </td>
+                <td style="text-align: right; font-size: 9pt; font-weight: 700; color: #0369a1;">
+                    Grade: {{ rd.grade_transition }}
+                </td>
+            </tr>
+        </table>
+        <div style="font-size: 8.5pt; color: #334155;">
+            Pre-Consent Trackers: <strong>{{ rd.trackers_before }} &rarr; {{ rd.trackers_after }}</strong>
+            {% if rd.fixed_checks %}
+                <br><strong style="color: #15803d;">✓ Remediated Rules:</strong>
+                {% for fc in rd.fixed_checks %}{{ fc.rule_id }} ({{ fc.label }}){% if not loop.last %}, {% endif %}{% endfor %}
+            {% endif %}
+            {% if rd.trackers_removed %}
+                <br><strong style="color: #15803d;">✓ Trackers Gated / Removed:</strong> {{ rd.trackers_removed | join(", ") }}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if fe and (fe.banner_screenshot_b64 or fe.viewport_screenshot_b64) %}
+    <div class="verify-subheader">Headless Browser Visual Evidence (Captured {{ fe.captured_at | default(report.scan_date) }})</div>
+    <p class="muted mb-12">
+        Unaltered PNG evidence captured during first-load Playwright inspection prior to consent interaction, and immediately following consent banner action.
+    </p>
+    <table style="width: 100%; border-collapse: separate; border-spacing: 10px 0;">
+        <tr>
+            {% if fe.viewport_screenshot_b64 %}
+            <td style="width: 50%; vertical-align: top; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; background: #ffffff;">
+                <div style="font-size: 8pt; font-weight: 700; color: #1e293b; margin-bottom: 6px;">1. First-Load Pre-Consent Viewport</div>
+                <img src="{{ fe.viewport_screenshot_b64 }}" style="width: 100%; max-height: 220px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px;">
+            </td>
+            {% endif %}
+            {% if fe.banner_screenshot_b64 %}
+            <td style="width: 50%; vertical-align: top; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; background: #ffffff;">
+                <div style="font-size: 8pt; font-weight: 700; color: #1e293b; margin-bottom: 6px;">2. Detected Cookie Consent Banner Crop</div>
+                <img src="{{ fe.banner_screenshot_b64 }}" style="width: 100%; max-height: 220px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px;">
+            </td>
+            {% elif fe.post_reject_screenshot_b64 %}
+            <td style="width: 50%; vertical-align: top; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; background: #ffffff;">
+                <div style="font-size: 8pt; font-weight: 700; color: #1e293b; margin-bottom: 6px;">2. Post-Reject Viewport State</div>
+                <img src="{{ fe.post_reject_screenshot_b64 }}" style="width: 100%; max-height: 220px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 4px;">
+            </td>
+            {% endif %}
+        </tr>
+    </table>
+    {% if report.passive_audit and report.passive_audit.evidence_json_path %}
+    <div style="margin-top: 10px; font-size: 7.5pt; color: #64748b; background: #f8fafc; padding: 6px 10px; border-radius: 4px; border: 1px solid #e2e8f0;">
+        <strong>Forensic Telemetry Archive:</strong> Complete timestamped network request log archived locally at <code>{{ report.passive_audit.evidence_json_path }}</code>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- PAGE 10: DISCLAIMER                                           -->
+<!-- ============================================================ -->
+<div class="disclaimer">
+    <h4>Legal Disclaimer &amp; Limitations</h4>
+    <p>
+        This report was generated by an automated compliance scanning tool 
+        and is intended for informational and educational purposes only. 
+        It does not constitute legal advice. The findings represent the 
+        output of automated text analysis and pattern matching against 
+        publicly accessible web pages and should not be treated as a 
+        definitive legal assessment of compliance with the Digital Personal 
+        Data Protection Act 2023 or any other applicable law.
+    </p>
+    <br>
+    <p>
+        Automated analysis may produce false positives or false negatives. 
+        Compliance with the DPDP Act requires a comprehensive legal review 
+        by a qualified Data Protection Officer or legal counsel. 
+        The authors of this tool accept no liability for decisions made 
+        based on this report.
+    </p>
+    <br>
+    <p>
+        All website content analyzed belongs to their respective owners. 
+        Scans were performed on publicly accessible pages only.
+    </p>
+</div>
+
+</body>
+</html>
