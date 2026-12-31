@@ -4,7 +4,7 @@
 #define MyAppName "DPDP Compliance Scanner"
 #define MyAppVersion "2.0.0"
 #define MyAppPublisher "DPDP Compliance Labs"
-#define MyAppURL "https://github.com/dpdp-compliance-scanner"
+#define MyAppURL "https://github.com/NoobJrCS/dpdp-compliance-scanner"
 #define MyAppExeName "DPDP_Compliance_Scanner.exe"
 
 [Setup]
